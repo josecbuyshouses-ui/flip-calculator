@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flip Deal Pro Calculator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* Fonts & reset */
+body, html { margin:0; padding:0; font-family:'Poppins',sans-serif; background:#0f2027; color:#fff; }
+h1 { text-align:center; padding:20px; font-size:2rem; text-shadow:1px 1px 5px #000; }
+.container { max-width:900px; margin:auto; padding:20px; }
+
+/* Card style */
+.card { background: rgba(0,0,0,0.3); border-radius:20px; padding:25px; margin-bottom:25px; box-shadow:0 8px 25px rgba(0,0,0,0.4); backdrop-filter:blur(6px); }
+
+/* Labels & Inputs */
+label { display:block; margin-top:10px; font-weight:bold; }
+input[type=number], input[type=range] { width:100%; margin:8px 0; padding:10px; border-radius:12px; border:none; background: rgba(255,255,255,0.15); color:#fff; font-size:1rem; }
+input[type=range]::-webkit-slider-thumb { background:#ff7f50; cursor:pointer; border-radius:50%; }
+input[type=range]::-moz-range-thumb { background:#ff7f50; cursor:pointer; border-radius:50%; }
+
+/* Buttons */
+button { width:100%; background:#ff9800; color:#fff; font-size:1.2rem; padding:15px; border:none; border-radius:12px; cursor:pointer; margin-top:15px; box-shadow:0 5px 15px rgba(0,0,0,0.4); transition:all 0.2s; }
+button:hover { background:#ff6f00; transform:scale(1.03); }
+
+/* Output */
+.output-section { background: rgba(0,0,0,0.35); padding:20px; border-radius:15px; font-weight:bold; margin-top:15px; font-size:1.1rem; }
+canvas { max-width:100%; margin-top:20px; }
+
+/* Responsive */
+@media(max-width:600px){ .container{padding:10px;} h1{font-size:1.5rem;} }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Flip Deal Pro Calculator</h1>
+
+<div class="card">
+<h3>Inputs</h3>
+
+<label>After Repair Value (ARV)</label>
+<input id="arv" type="number" value="285000">
+
+<label>Rehab Budget</label>
+<input id="rehab" type="number" value="45000">
+
+<label>Maximum Allowable Offer % (MAO %)</label>
+<input id="maoPercent" type="range" min="50" max="80" value="70" oninput="document.getElementById('maoPercentDisplay').innerText=this.value+'%'">
+<span id="maoPercentDisplay">70%</span>
+
+<label>Other Costs ($)</label>
+<input id="otherCosts" type="number" value="5000">
+
+<button onclick="calculateDeal()">Calculate</button>
+</div>
+
+<div class="card output-section" id="results"></div>
+
+<div class="card">
+<h3>Profit vs Offer</h3>
+<canvas id="profitChart" height="200"></canvas>
+<h3 style="margin-top:30px;">Cost Breakdown</h3>
+<canvas id="costChart" height="200"></canvas>
+</div>
+</div>
+
+<script>
+let profitChart, costChart;
+
+function calculateDeal(){
+  const arv=parseFloat(document.getElementById("arv").value);
+  const rehab=parseFloat(document.getElementById("rehab").value);
+  const maoPercent=parseFloat(document.getElementById("maoPercent").value)/100;
+  const other=parseFloat(document.getElementById("otherCosts").value);
+
+  const mao=arv*maoPercent-rehab-other;
+  const initialOffer=mao*0.85;
+  const secondaryOffer=mao*0.95;
+
+  document.getElementById("results").innerHTML=`
+    <strong>MAO:</strong> $${mao.toLocaleString()}<br>
+    <strong>Initial Offer (15% below MAO):</strong> $${initialOffer.toLocaleString()}<br>
+    <strong>Secondary Offer (5% below MAO):</strong> $${secondaryOffer.toLocaleString()}
+  `;
+
+  // Profit vs Offer chart
+  const offers=[initialOffer, secondaryOffer, mao];
+  const profits=offers.map(o=>arv-rehab-other-o);
+  const ctx=document.getElementById('profitChart').getContext('2d');
+  if(profitChart) profitChart.destroy();
+  profitChart=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:offers.map(x=>`$${x.toLocaleString()}`),
+      datasets:[{label:'Profit',data:profits,borderColor:'#ffeb3b',backgroundColor:'rgba(255,235,59,0.3)',fill:true, tension:0.3}]
+    },
+    options:{responsive:true,scales:{y:{beginAtZero:true}}}
+  });
+
+  // Cost Breakdown Pie
+  const ctx2=document.getElementById('costChart').getContext('2d');
+  if(costChart) costChart.destroy();
+  costChart=new Chart(ctx2,{
+    type:'pie',
+    data:{
+      labels:['Rehab','Other Costs','Profit Potential'],
+      datasets:[{data:[rehab,other,arv-rehab-other-mao], backgroundColor:['#ff5722','#03a9f4','#4caf50'] }]
+    },
+    options:{responsive:true}
+  });
+}
+</script>
+</body>
+</html>
